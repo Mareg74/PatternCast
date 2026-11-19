@@ -31,8 +31,15 @@ fun drawLed(buffer: FrameBuffer, params: LedParams) {
     val seam = params.seam.coerceBytes()
     when (params.placement) {
         LedPlacement.ONE_TO_ONE -> {
-            for (wy in 0 until wallH) {
-                for (wx in 0 until wallW) {
+            // Clamp iteration to the intersection of the wall and the output buffer so that
+            // a huge wall with an offset placing only a few pixels in-bounds does not visit
+            // every wall pixel (avoids unbounded O(wall) work for a small output).
+            val wxStart = maxOf(0, -params.offsetX)
+            val wxEnd = minOf(wallW, buffer.width - params.offsetX)
+            val wyStart = maxOf(0, -params.offsetY)
+            val wyEnd = minOf(wallH, buffer.height - params.offsetY)
+            for (wy in wyStart until wyEnd) {
+                for (wx in wxStart until wxEnd) {
                     buffer.set(wx + params.offsetX, wy + params.offsetY, wallPixel(wx, wy, params, seam))
                 }
             }

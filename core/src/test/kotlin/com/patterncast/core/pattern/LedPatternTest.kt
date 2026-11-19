@@ -46,4 +46,23 @@ class LedPatternTest {
         assertEquals(2, kept.panelW)
         assertEquals(1, kept.columns)
     }
+
+    @Test
+    fun oneToOneLargeWallWithOffsetOnlyDrawsInBoundsPixels() {
+        // Wall is 1000×1000 (1 M pixels); buffer is only 4×4.
+        // Offset −998 places wall origin off-screen, leaving only a 2×2 visible strip.
+        // The bounded loop must draw the correct pixels without visiting all 1 M wall pixels.
+        val bigParams = LedParams(
+            panelW = 1, panelH = 1, columns = 1000, rows = 1000,
+            seam = Rgb(255, 255, 255), numbers = false,
+            placement = LedPlacement.ONE_TO_ONE,
+            offsetX = -998, offsetY = -998,
+        )
+        val buffer = FrameBuffer(4, 4)
+        drawLed(buffer, bigParams)
+        // wx=998,wy=998 → buffer(0,0): panelW=1 so every pixel is a seam pixel → seam color
+        assertEquals(Rgb(255, 255, 255), buffer.get(0, 0))
+        // buffer(2,2) is beyond the 2×2 visible wall area → stays at fill color (black)
+        assertEquals(Rgb(0, 0, 0), buffer.get(2, 2))
+    }
 }

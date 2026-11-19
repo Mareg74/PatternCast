@@ -178,8 +178,6 @@ class MemoryCodec {
     fun decode(json: String): Pair<Session, List<Preset>> {
         val stored = try {
             format.decodeFromString(MemoryFile.serializer(), json)
-        } catch (error: IllegalArgumentException) {
-            throw error
         } catch (error: Exception) {
             throw IllegalArgumentException(error)
         }

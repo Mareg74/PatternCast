@@ -665,18 +665,18 @@ fun PatternHost() {
         onDispose { activity.lifecycle.removeObserver(observer) }
     }
     SideEffect { PatternRuntime.bindHost(activity) }
-    HostScreen(PatternRuntime.watchTick())
+    HostScreen()
 }
 
 @Composable
-private fun HostScreen(tick: Int) {
+private fun HostScreen() {
+    PatternRuntime.watchTick() // lire le tick pour s'abonner aux mises à jour UI
     val panel = PatternRuntime.panelState()
     val session = panel.session
     val bottomWanted = session.bottomScreenEnabled && PatternRuntime.routing.bottomId != null
     val controlsOnBottom = bottomWanted && (PatternRuntime.controlsAttached || PatternRuntime.launching)
     val external = PatternRuntime.externalLive
-    val background = if (tick >= 0) Color.Black else Color.Black
-    Box(Modifier.fillMaxSize().background(background)) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
         when {
             panel.waiting && controlsOnBottom -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -754,14 +754,12 @@ class ControlsActivity : ComponentActivity() {
         PatternRuntime.attachControls(this)
         setContent {
             MaterialTheme {
-                val tick = PatternRuntime.watchTick()
+                PatternRuntime.watchTick() // lire le tick pour s'abonner aux mises à jour UI
                 ControlPanel(
                     state = PatternRuntime.panelState(),
                     actions = PatternRuntime,
                     actualHz = { PatternRuntime.player.actualHz },
-                    modifier = Modifier.fillMaxSize().background(
-                        if (tick >= 0) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface,
-                    ),
+                    modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
                 )
             }
         }
