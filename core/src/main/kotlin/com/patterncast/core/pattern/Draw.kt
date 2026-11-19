@@ -9,6 +9,7 @@ fun drawPattern(buffer: FrameBuffer, params: PatternParams, range: ColorRange, t
         is BarsParams -> drawBars(buffer, params, range)
         is GrayParams -> drawGray(buffer, params, range)
         is SharpnessParams -> drawSharpness(buffer, params, range)
+        is GridParams -> drawGrid(buffer, params, timeSeconds)
         else -> Unit
     }
 }
