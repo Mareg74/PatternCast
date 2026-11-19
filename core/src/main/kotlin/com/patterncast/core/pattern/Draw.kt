@@ -6,6 +6,7 @@ import com.patterncast.core.frame.FrameBuffer
 fun drawPattern(buffer: FrameBuffer, params: PatternParams, range: ColorRange, timeSeconds: Double) {
     when (params) {
         is SolidParams -> drawSolid(buffer, params, range)
+        is BarsParams -> drawBars(buffer, params, range)
         else -> Unit
     }
 }
