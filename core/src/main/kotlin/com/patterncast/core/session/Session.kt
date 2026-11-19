@@ -99,6 +99,16 @@ class SessionStore {
         presets = presets.filterNot { it.name == name }
     }
 
+    fun restore(session: Session, presets: List<Preset>) {
+        this.session = session
+        this.presets = presets
+    }
+
+    fun replaceParams(params: PatternParams) {
+        session = session.copy(params = params)
+        if (params is LedParams) session = session.copy(led = params)
+    }
+
     fun select(id: PatternId, width: Int, height: Int) {
         session = session.copy(
             active = id,
