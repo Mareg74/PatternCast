@@ -16,6 +16,7 @@ fun drawPattern(buffer: FrameBuffer, params: PatternParams, range: ColorRange, t
         is OverscanParams -> drawOverscan(buffer, params)
         is RatioParams -> drawRatio(buffer, params)
         is TextParams -> drawText(buffer, params)
+        is BoxParams -> drawBox(buffer, params, timeSeconds)
         else -> Unit
     }
 }
