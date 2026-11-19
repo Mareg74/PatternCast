@@ -4,7 +4,9 @@ import com.patterncast.core.color.BLACK
 import com.patterncast.core.color.ColorRange
 import com.patterncast.core.color.Rgb
 import com.patterncast.core.color.WHITE
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class PatternId {
     GRID,
     LINE,
@@ -21,14 +23,19 @@ enum class PatternId {
     RATIO,
 }
 
+@Serializable
 enum class Scroll { NONE, HORIZONTAL, VERTICAL, DIAGONAL_DOWN_RIGHT }
 
+@Serializable
 enum class Corners { HIDDEN, L, TICKS }
 
+@Serializable
 enum class Direction { VERTICAL, HORIZONTAL, DIAGONAL_BACK, DIAGONAL_FORWARD }
 
+@Serializable
 enum class SolidChoice { BLACK, WHITE, RED, GREEN, BLUE, CYAN, MAGENTA, YELLOW, CUSTOM }
 
+@Serializable
 enum class Anchor {
     TOP_LEFT,
     TOP_CENTER,
@@ -41,18 +48,25 @@ enum class Anchor {
     BOTTOM_RIGHT,
 }
 
+@Serializable
 enum class BarLevel { FULL, SEVENTY_FIVE }
 
+@Serializable
 enum class GrayMode { RAMP, STEPS_8, STEPS_16, STEPS_32 }
 
+@Serializable
 enum class LedPlacement { ONE_TO_ONE, INTEGER, FILL }
 
+@Serializable
 enum class SharpnessAxis { VERTICAL, HORIZONTAL, SPLIT }
 
+@Serializable
 enum class Aspect { R4_3, R16_9, R21_9, R1_1 }
 
+@Serializable
 sealed interface PatternParams
 
+@Serializable
 data class GridParams(
     val pitch: Int,
     val thickness: Int,
@@ -63,6 +77,7 @@ data class GridParams(
     val corners: Corners,
 ) : PatternParams
 
+@Serializable
 data class LineParams(
     val direction: Direction,
     val thickness: Int,
@@ -71,11 +86,13 @@ data class LineParams(
     val background: Rgb,
 ) : PatternParams
 
+@Serializable
 data class SolidParams(
     val choice: SolidChoice,
     val custom: Rgb,
 ) : PatternParams
 
+@Serializable
 data class TextParams(
     val text: String,
     val sizePx: Int,
@@ -86,14 +103,17 @@ data class TextParams(
     val marginPx: Int,
 ) : PatternParams
 
+@Serializable
 data class BarsParams(
     val level: BarLevel,
 ) : PatternParams
 
+@Serializable
 data class GrayParams(
     val mode: GrayMode,
 ) : PatternParams
 
+@Serializable
 data class CheckerParams(
     val cell: Int,
     val colorA: Rgb,
@@ -101,6 +121,7 @@ data class CheckerParams(
     val colorsCustom: Boolean,
 ) : PatternParams
 
+@Serializable
 data class GeometryParams(
     val circle: Boolean,
     val cross: Boolean,
@@ -110,6 +131,7 @@ data class GeometryParams(
     val background: Rgb,
 ) : PatternParams
 
+@Serializable
 data class LedParams(
     val panelW: Int,
     val panelH: Int,
@@ -122,16 +144,19 @@ data class LedParams(
     val offsetY: Int,
 ) : PatternParams
 
+@Serializable
 data class OverscanParams(
     val percent: Int,
     val foreground: Rgb,
     val background: Rgb,
 ) : PatternParams
 
+@Serializable
 data class SharpnessParams(
     val axis: SharpnessAxis,
 ) : PatternParams
 
+@Serializable
 data class BoxParams(
     val side: Int,
     val speedPxPerSecond: Double,
@@ -139,6 +164,7 @@ data class BoxParams(
     val background: Rgb,
 ) : PatternParams
 
+@Serializable
 data class RatioParams(
     val aspect: Aspect,
     val foreground: Rgb,
