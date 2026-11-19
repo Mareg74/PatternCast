@@ -7,6 +7,7 @@ fun drawPattern(buffer: FrameBuffer, params: PatternParams, range: ColorRange, t
     when (params) {
         is SolidParams -> drawSolid(buffer, params, range)
         is BarsParams -> drawBars(buffer, params, range)
+        is GrayParams -> drawGray(buffer, params, range)
         else -> Unit
     }
 }
