@@ -13,6 +13,7 @@ fun drawPattern(buffer: FrameBuffer, params: PatternParams, range: ColorRange, t
         is LineParams -> drawLine(buffer, params, timeSeconds)
         is CheckerParams -> drawChecker(buffer, params)
         is GeometryParams -> drawGeometry(buffer, params)
+        is OverscanParams -> drawOverscan(buffer, params)
         else -> Unit
     }
 }
