@@ -511,7 +511,9 @@ object PatternRuntime : PanelActions {
         launchingControls = true
         try {
             val options = ActivityOptions.makeBasic().setLaunchDisplayId(bottomId)
-            activity.startActivity(Intent(activity, ControlsActivity::class.java), options.toBundle())
+            val intent = Intent(activity, ControlsActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+            activity.startActivity(intent, options.toBundle())
         } catch (_: Throwable) {
             launchingControls = false
         }

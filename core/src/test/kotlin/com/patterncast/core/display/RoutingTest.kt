@@ -12,6 +12,17 @@ class RoutingTest {
         KnownDisplay(id, default, internal, hd, listOf(hd))
 
     @Test
+    fun secondInternalDisplayBecomesBottomNotExternal() {
+        // The Thor has two INTERNAL displays (main + bottom screen).
+        // Even if the Android layer sets FLAG_PRESENTATION on the bottom screen,
+        // the routing must receive internal=true for it and put it in bottomId, never in externals.
+        val routing = routeDisplays(listOf(display(0, true, true), display(4, false, true)), null)
+        assertEquals(4, routing.bottomId)
+        assertTrue(routing.externals.isEmpty())
+        assertEquals(OutputTarget.Local, routing.target)
+    }
+
+    @Test
     fun noExternalUsesLocalAndTwoExternalsWait() {
         val only = routeDisplays(listOf(display(0, true, true), display(4, false, true)), null)
         assertEquals(OutputTarget.Local, only.target)
