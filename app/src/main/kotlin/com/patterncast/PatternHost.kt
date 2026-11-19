@@ -219,6 +219,7 @@ object PatternRuntime : PanelActions {
 
     override fun selectPattern(id: PatternId) {
         store.select(id, obtained.width, obtained.height)
+        if (id == PatternId.LED) store.replaceParams(store.session.led)
         touch()
     }
 
