@@ -124,9 +124,17 @@ object PatternRuntime : PanelActions {
     fun watchTick(): Int = tickState.intValue
 
     fun onHostStart(activity: Activity) {
-        if (started) return
-        started = true
+        val previous = hostRef?.get()
         hostRef = WeakReference(activity)
+        if (started) {
+            if (previous !== activity) {
+                dismissPresentation()
+                needsPresent = true
+                refresh(activity)
+            }
+            return
+        }
+        started = true
         load(activity)
         startNanos = System.nanoTime()
         desktopOn = SecureDesktopMode(activity).get() == 1
@@ -136,6 +144,8 @@ object PatternRuntime : PanelActions {
     }
 
     fun onHostStop(activity: Activity) {
+        val current = hostRef?.get()
+        if (current != null && current !== activity) return
         if (!started) return
         started = false
         android.view.Choreographer.getInstance().removeFrameCallback(frameCallback)
@@ -145,6 +155,8 @@ object PatternRuntime : PanelActions {
     }
 
     fun bindHost(activity: Activity) {
+        val current = hostRef?.get()
+        if (started && current != null && current !== activity) return
         hostRef = WeakReference(activity)
     }
 
