@@ -1,0 +1,39 @@
+name: Compilation et tests
+
+on:
+  push:
+    branches: ['verification-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Tests du module core
+        run: ./gradlew :core:test --console=plain
+      - name: Compilation de l'application
+        if: always()
+        run: ./gradlew :app:assembleDebug --console=plain
+      - name: Résultat des tests
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          n = f = 0
+          for p in glob.glob('core/build/test-results/test/*.xml'):
+              for c in E.parse(p).getroot().iter('testcase'):
+                  n += 1
+                  for x in c.findall('failure'):
+                      f += 1
+                      print('ECHEC', c.get('classname'), c.get('name'), '|', (x.get('message') or '')[:300])
+          print('BILAN', n, 'tests,', f, 'echecs')
+          PY
