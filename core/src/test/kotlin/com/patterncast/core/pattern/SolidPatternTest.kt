@@ -23,9 +23,9 @@ class SolidPatternTest {
     }
 
     @Test
-    fun textDefaultNamesTheResolution() {
+    fun textDefaultNamesTheApp() {
         val params = defaultParams(PatternId.TEXT, 3840, 2160, ColorRange.FULL) as TextParams
-        assertEquals("3840x2160", params.text)
+        assertEquals("PATTERNCAST\nDEV BY MAREG74", params.text)
         assertEquals(48, params.sizePx)
         assertEquals(Anchor.CENTER, params.anchor)
         assertEquals(32, params.marginPx)
