@@ -23,6 +23,15 @@ class RoutingTest {
     }
 
     @Test
+    fun rotatedPanelSwapsWidthAndHeight() {
+        val portrait = VideoMode(1080, 1920, 60f)
+        assertEquals(portrait, orientedMode(portrait, 0))
+        assertEquals(VideoMode(1920, 1080, 60f), orientedMode(portrait, 1))
+        assertEquals(portrait, orientedMode(portrait, 2))
+        assertEquals(VideoMode(1920, 1080, 60f), orientedMode(portrait, 3))
+    }
+
+    @Test
     fun noExternalUsesLocalAndTwoExternalsWait() {
         val only = routeDisplays(listOf(display(0, true, true), display(4, false, true)), null)
         assertEquals(OutputTarget.Local, only.target)

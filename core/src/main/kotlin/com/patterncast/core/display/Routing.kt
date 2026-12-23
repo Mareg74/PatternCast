@@ -38,6 +38,13 @@ fun routeDisplays(displays: List<KnownDisplay>, selectedExternalId: Int?): Routi
     return Routing(primaryId, bottomId, externals, target)
 }
 
+/**
+ * Android reports a panel's mode in its native orientation (the Thor's is 1080×1920 portrait).
+ * Returns the mode as it is seen on screen, given the rotation in quarter turns.
+ */
+fun orientedMode(mode: VideoMode, quarterTurns: Int): VideoMode =
+    if (quarterTurns % 2 == 0) mode else mode.copy(width = mode.height, height = mode.width)
+
 interface SecureSettings {
     fun canWrite(): Boolean
     fun get(): Int

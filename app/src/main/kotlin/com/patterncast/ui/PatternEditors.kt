@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -412,10 +413,20 @@ private fun FieldPair(
     right: @Composable () -> Unit,
     separator: Color,
 ) {
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        Column(Modifier.weight(1f)) { left() }
-        VerticalDivider(modifier = Modifier.padding(horizontal = 12.dp), thickness = 1.dp, color = separator)
-        Column(Modifier.weight(1f)) { right() }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < 440.dp) {
+            // Side by side, the number fields would be too narrow to show three digits.
+            Column {
+                left()
+                right()
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                Column(Modifier.weight(1f)) { left() }
+                VerticalDivider(modifier = Modifier.padding(horizontal = 12.dp), thickness = 1.dp, color = separator)
+                Column(Modifier.weight(1f)) { right() }
+            }
+        }
     }
 }
 

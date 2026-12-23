@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
@@ -50,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,6 +64,7 @@ import com.patterncast.core.color.ColorRange
 import com.patterncast.core.display.OutputTarget
 import com.patterncast.core.display.Routing
 import com.patterncast.core.display.applyModeResult
+import com.patterncast.core.display.orientedMode
 import com.patterncast.core.display.routeDisplays
 import com.patterncast.core.display.writeDesktopMode
 import com.patterncast.core.frame.FrameBuffer
@@ -524,7 +528,8 @@ object PatternRuntime : PanelActions {
     }
 
     private fun settle(display: Display, local: Boolean) {
-        val reported = AndroidDisplays.videoMode(display.mode)
+        val native = AndroidDisplays.videoMode(display.mode)
+        val reported = if (local) orientedMode(native, display.rotation) else native
         val requested = store.session.requestedMode
         val accepted = requested != null && matches(reported, requested)
         if (accepted) {
@@ -821,8 +826,8 @@ private fun HostScreen() {
             panel.waiting -> PanelBox()
             external && controlsOnBottom -> PrimaryInfo(session.previewEnabled, session.active, panel.obtained)
             external -> SingleScreen { PrimaryInfo(session.previewEnabled, session.active, panel.obtained) }
-            controlsOnBottom -> OutputSurface()
-            else -> SingleScreen { OutputSurface() }
+            controlsOnBottom -> OutputSurface(panel.obtained)
+            else -> SingleScreen { OutputSurface(panel.obtained) }
         }
     }
 }
@@ -856,10 +861,21 @@ private fun PrimaryInfo(preview: Boolean, patternId: PatternId, obtained: VideoM
 }
 
 @Composable
-private fun OutputSurface() {
+private fun OutputSurface(mode: VideoMode) {
+    // Exact pixel size, anchored top left: a smaller window (keyboard, bars) crops the picture
+    // instead of stretching it.
+    val exact = if (mode.width > 0 && mode.height > 0) {
+        with(LocalDensity.current) {
+            Modifier
+                .wrapContentSize(Alignment.TopStart, unbounded = true)
+                .size(mode.width.toDp(), mode.height.toDp())
+        }
+    } else {
+        Modifier
+    }
     AndroidView(
         factory = { context -> OutputSurfaceView(context).also { PatternRuntime.bindLocal(it) } },
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().then(exact),
         onRelease = { PatternRuntime.unbindLocal(it) },
     )
 }
