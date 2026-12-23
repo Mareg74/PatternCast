@@ -11,6 +11,15 @@ android {
         applicationId = "com.patterncast.app"
         minSdk = 26
         targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
+    }
+    buildTypes {
+        release {
+            // Signé avec la clé debug du Mac : l'APK s'installe par-dessus la version de
+            // développement sans perdre les réglages. À remplacer avant toute diffusion publique.
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
     buildFeatures { compose = true }
     compileOptions {

@@ -35,7 +35,9 @@ Le contrôle visuel de la sortie HDMI se fait sur l'écran du haut du Mac ou via
 - `scripts/essai-thor.sh` installe l'app et capture les deux écrans (`SANS_COMPILER=1` pour sauter la compilation).
 
 ## Git
-- Branche `dev`. Messages de commit en français, phrase courte au présent (« Ajoute… », « Corrige… ») ; certains commits récents en `fix:`.
+- Branche de travail `dev` ; `main` porte les versions publiées (tag `vX.Y` + release GitHub avec l'APK). Augmenter `versionCode` et `versionName` dans `app/build.gradle.kts` à chaque version.
+- L'APK de publication (`JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home ./gradlew :app:assembleRelease` ; le contrôle lint échoue avec Java 27) est signé avec la clé debug de ce Mac (`~/.android/debug.keystore`). Changer de clé oblige à désinstaller l'app, donc à perdre les réglages.
+- Messages de commit en français, phrase courte au présent (« Ajoute… », « Corrige… ») ; certains commits récents en `fix:`.
 - Dépôt distant **privé** : `Mareg74/PatternCast` (depuis le 2026-12-23).
 - État au 2026-12-23 : le travail en attente depuis novembre est commité ; il compile et les tests de `:core` passent sur GitHub. **Testé sur la Thor** : épaisseur en géométrie, affichage du texte, panneau repliable, thème clair. Retrait du recadrage 12 px validé par Greg. Pas essayés : taille, ancre et « Fond sur les espaces » du texte, thème sombre forcé.
 - `.github/workflows/compilation.yml` : tests de `:core` et compilation de l'app à chaque envoi sur `dev` ou une branche `verification-*`.
