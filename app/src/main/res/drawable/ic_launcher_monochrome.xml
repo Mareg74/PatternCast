@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Version à une couleur pour les icônes à thème (Android 13 et plus). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40.85,34.05h5.9v5.9h-5.9zM47.65,34.05h5.9v5.9h-5.9zM54.45,34.05h5.9v5.9h-5.9zM40.85,40.85h5.9v5.9h-5.9zM61.25,40.85h5.9v5.9h-5.9zM40.85,47.65h5.9v5.9h-5.9zM61.25,47.65h5.9v5.9h-5.9zM40.85,54.45h5.9v5.9h-5.9zM47.65,54.45h5.9v5.9h-5.9zM54.45,54.45h5.9v5.9h-5.9zM40.85,61.25h5.9v5.9h-5.9zM40.85,68.05h5.9v5.9h-5.9z" />
+    <path
+        android:pathData="M31,38V31H38M70,31H77V38M77,70V77H70M38,77H31V70"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFF" />
+</vector>
