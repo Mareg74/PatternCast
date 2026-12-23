@@ -38,7 +38,7 @@ Le contrôle visuel de la sortie HDMI se fait sur l'écran du haut du Mac ou via
 - Branche `dev`. Messages de commit en français, phrase courte au présent (« Ajoute… », « Corrige… ») ; certains commits récents en `fix:`.
 - Dépôt distant **privé** : `Mareg74/PatternCast` (depuis le 2026-12-23).
 - État au 2026-12-23 : le travail en attente depuis novembre est commité ; il compile et les tests de `:core` passent sur GitHub. **Testé sur la Thor** : épaisseur en géométrie, affichage du texte, panneau repliable, thème clair. Retrait du recadrage 12 px validé par Greg. Pas essayés : taille, ancre et « Fond sur les espaces » du texte, thème sombre forcé.
-- `.github/workflows/compilation.yml` : tests de `:core` et compilation de l'app à chaque envoi sur une branche `verification-*`.
+- `.github/workflows/compilation.yml` : tests de `:core` et compilation de l'app à chaque envoi sur `dev` ou une branche `verification-*`.
 
 ## Méthode de travail (héritée de Cursor + plugin superpowers)
 Brainstorming avec questions → spec dans `docs/superpowers/specs/` → plan dans `docs/superpowers/plans/` → implémentation tâche par tâche en TDD. Quand Greg écrit « Pose-moi des questions », poser les questions avant de coder.

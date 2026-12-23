@@ -2,7 +2,7 @@ name: Compilation et tests
 
 on:
   push:
-    branches: ['verification-*']
+    branches: [dev, 'verification-*']
   workflow_dispatch:
 
 permissions:
