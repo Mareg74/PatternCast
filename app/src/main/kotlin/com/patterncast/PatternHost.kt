@@ -735,10 +735,10 @@ class OutputSurfaceView(context: Context) : SurfaceView(context) {
         })
     }
 
-    fun blit(bitmap: Bitmap, shiftLeft: Int = 0): Boolean {
+    fun blit(bitmap: Bitmap): Boolean {
         val canvas = holder.lockCanvas() ?: return false
         return try {
-            FrameBlit.draw(canvas, bitmap, shiftLeft)
+            FrameBlit.draw(canvas, bitmap)
             true
         } finally {
             holder.unlockCanvasAndPost(canvas)
