@@ -31,11 +31,13 @@ Le contrôle visuel de la sortie HDMI se fait sur l'écran du haut du Mac ou via
 - Le mode Texte est un onglet du menu du haut, entre « Mire » et « Réglages », activable par bouton.
 - En mode un seul écran, le panneau de réglages se replie à gauche ; un tap n'importe où fait apparaître un bouton pour le rouvrir.
 - Garde API 31 pour `DeviceProductInfo`.
+- Sur l'écran intégré, Android annonce le mode en portrait (1080×1920) même en paysage : passer par `orientedMode`, sinon la mire est étirée. Les barres système y sont masquées.
+- `scripts/essai-thor.sh` installe l'app et capture les deux écrans (`SANS_COMPILER=1` pour sauter la compilation).
 
 ## Git
 - Branche `dev`. Messages de commit en français, phrase courte au présent (« Ajoute… », « Corrige… ») ; certains commits récents en `fix:`.
 - Dépôt distant **privé** : `Mareg74/PatternCast` (depuis le 2026-12-23).
-- État au 2026-12-23 : le travail en attente depuis novembre est commité ; il compile et les tests de `:core` passent sur GitHub. **Reste à tester sur la Thor** : épaisseur en géométrie, onglet Texte, panneau repliable, retrait du recadrage 12 px, thème.
+- État au 2026-12-23 : le travail en attente depuis novembre est commité ; il compile et les tests de `:core` passent sur GitHub. **Testé sur la Thor** : épaisseur en géométrie, affichage du texte, panneau repliable, thème clair. Retrait du recadrage 12 px validé par Greg. Pas essayés : taille, ancre et « Fond sur les espaces » du texte, thème sombre forcé.
 - `.github/workflows/compilation.yml` : tests de `:core` et compilation de l'app à chaque envoi sur une branche `verification-*`.
 
 ## Méthode de travail (héritée de Cursor + plugin superpowers)
