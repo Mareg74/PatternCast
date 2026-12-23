@@ -5,17 +5,20 @@ import com.patterncast.core.frame.FrameBuffer
 import kotlin.math.floor
 
 fun drawGrid(buffer: FrameBuffer, params: GridParams, timeSeconds: Double) {
-    fun mod(value: Int, modulo: Int) = ((value % modulo) + modulo) % modulo
     val pitch = params.pitch.coerceAtLeast(1)
     val thickness = params.thickness.coerceAtLeast(1)
     val shift = if (params.scroll == Scroll.NONE) 0 else floor(timeSeconds * params.speedPxPerSecond).toInt()
-    val shiftX = if (params.scroll == Scroll.HORIZONTAL || params.scroll == Scroll.DIAGONAL_DOWN_RIGHT) shift else 0
-    val shiftY = if (params.scroll == Scroll.VERTICAL || params.scroll == Scroll.DIAGONAL_DOWN_RIGHT) shift else 0
     buffer.fill(params.background.coerceBytes())
     val ink = params.line.coerceBytes()
-    for (y in 0 until buffer.height) {
-        for (x in 0 until buffer.width) {
-            if (mod(x - shiftX, pitch) < thickness || mod(y - shiftY, pitch) < thickness) buffer.set(x, y, ink)
+    if (params.scroll == Scroll.CROSS) {
+        drawCross(buffer, thickness, shift, params.travel, ink)
+    } else {
+        if (thickness >= pitch) {
+            buffer.fill(ink)
+        } else {
+            val (signX, signY) = gridSigns(params.scroll, params.shownTravel())
+            paintAxis(buffer, signX * shift, pitch, thickness, vertical = true, ink)
+            paintAxis(buffer, signY * shift, pitch, thickness, vertical = false, ink)
         }
     }
     when (params.corners) {
@@ -24,6 +27,66 @@ fun drawGrid(buffer: FrameBuffer, params: GridParams, timeSeconds: Double) {
         Corners.TICKS -> {
             drawCornerBrackets(buffer, 32, thickness, ink)
             drawEdgeCenterMarks(buffer, 32, thickness, ink)
+        }
+    }
+}
+
+private fun gridSigns(scroll: Scroll, travel: Travel): Pair<Int, Int> = when (scroll) {
+    Scroll.HORIZONTAL -> 1 to 0
+    Scroll.VERTICAL -> 0 to 1
+    Scroll.DIAGONAL_DOWN_RIGHT -> 1 to 1
+    Scroll.DIAGONAL -> travelSigns(travel)
+    else -> 0 to 0
+}
+
+private fun travelSigns(travel: Travel): Pair<Int, Int> = when (travel) {
+    Travel.DOWN_RIGHT -> 1 to 1
+    Travel.UP_RIGHT -> 1 to -1
+    Travel.DOWN_LEFT -> -1 to 1
+    Travel.UP_LEFT -> -1 to -1
+}
+
+private fun drawCross(buffer: FrameBuffer, thickness: Int, shift: Int, travel: Travel, ink: Rgb) {
+    val (signX, signY) = travelSigns(travel)
+    if (buffer.width <= 0 || buffer.height <= 0 || thickness <= 0) return
+    paintWrapped(buffer, signX * shift, thickness, vertical = true, ink)
+    paintWrapped(buffer, signY * shift, thickness, vertical = false, ink)
+}
+
+private fun paintAxis(
+    buffer: FrameBuffer,
+    origin: Int,
+    pitch: Int,
+    thickness: Int,
+    vertical: Boolean,
+    ink: Rgb,
+) {
+    val limit = if (vertical) buffer.width else buffer.height
+    val span = if (vertical) buffer.height else buffer.width
+    if (limit <= 0 || span <= 0 || pitch <= 0 || thickness <= 0) return
+    for (band in 0 until thickness) {
+        var position = positiveMod(origin + band, pitch)
+        while (position < limit) {
+            if (vertical) {
+                for (y in 0 until span) buffer.set(position, y, ink)
+            } else {
+                for (x in 0 until span) buffer.set(x, position, ink)
+            }
+            position += pitch
+        }
+    }
+}
+
+private fun paintWrapped(buffer: FrameBuffer, origin: Int, thickness: Int, vertical: Boolean, ink: Rgb) {
+    val limit = if (vertical) buffer.width else buffer.height
+    val span = if (vertical) buffer.height else buffer.width
+    if (limit <= 0 || span <= 0) return
+    for (band in 0 until thickness) {
+        val position = positiveMod(origin + band, limit)
+        if (vertical) {
+            for (y in 0 until span) buffer.set(position, y, ink)
+        } else {
+            for (x in 0 until span) buffer.set(x, position, ink)
         }
     }
 }

@@ -1,0 +1,42 @@
+# PatternCast
+
+App Android de mires vidéo (test patterns) envoyées sur la sortie HDMI d'un **AYN Thor** (Android 13), et sur d'autres appareils Android. Interface en français, tactile. Pas de permission réseau. État et préréglages dans le stockage privé (`patterncast-state.json`).
+
+Spec de référence : `docs/superpowers/specs/2026-11-19-patterncast-design.md` (formules exactes des mires, plage de couleur, routage). Plan : `docs/superpowers/plans/2026-11-19-patterncast.md`.
+
+## Stack
+- Kotlin, Gradle Kotlin DSL, JVM 17
+- `:core` : module Kotlin/JVM pur (mires, tampon, routage, session) — tests JUnit 5
+- `:app` : Android, Jetpack Compose + Material 3, kotlinx-serialization ; package `com.patterncast.app`, minSdk 26, target/compileSdk 34
+- Permission `WRITE_SECURE_SETTINGS` (à accorder via adb) pour basculer `force_desktop_mode_on_external_displays` — uniquement quand l'utilisateur actionne l'interrupteur « bureau étendu »
+
+## Architecture
+- Sortie = tampon 8 bits à la taille exacte du mode HDMI obtenu, copié pixel pour pixel (pas de lissage, origine en haut à gauche). Mire fixe redessinée seulement sur changement de paramètre ; mire animée à la cadence de la sortie, position fonction du temps écoulé.
+- Une mire = fonction pure (tampon, paramètres, instant → pixels). Mires dans `core/.../pattern/` : unie, grille, ligne mobile, barres, gris, texte, géométrie, netteté, boîte, ratios, LED (carte de mur LED avec numéros de panneaux), damier, overscan.
+- Écrans Thor avec bureau étendu : principal 1080×1920, bas 1080×1240 (contrôles), HDMI externe (vu en 3840×2160@60). Aperçu réduit au plus proche voisin sur l'écran principal.
+- Plage limitée : `16 + arrondi(v/255×219)` pour barres, gris, unie, netteté ; couleurs choisies à la main écrites telles quelles.
+
+## Build, tests, appareil
+```
+./gradlew :core:test
+./gradlew :app:assembleDebug
+./gradlew :app:installDebug        # cibler la Thor : vérifier le serial avec `adb devices` + `adb -s <serial> shell getprop ro.product.model`
+adb -s <serial> shell pm grant com.patterncast.app android.permission.WRITE_SECURE_SETTINGS
+```
+Le contrôle visuel de la sortie HDMI se fait sur l'écran du haut du Mac ou via Resolume (capture de l'entrée HDMI).
+
+## Décisions et pièges connus
+- **Décalage HDMI de 12 px** : un recadrage logiciel avait été ajouté pour compenser un ancien signal HDMI en retard ; il décalait ensuite toute l'image. Il a été retiré — ne pas le réintroduire. Vérifier que le bord gauche du mur LED est sur x = 0.
+- Texte par défaut : « PATTERNCAST » / « DEV BY MAREG74 », taille 48, magenta sur fond noir. Option « Fond sur les espaces » sous la couleur du fond. En mode LED, le texte se centre selon l'échelle du mur.
+- Le mode Texte est un onglet du menu du haut, entre « Mire » et « Réglages », activable par bouton.
+- En mode un seul écran, le panneau de réglages se replie à gauche ; un tap n'importe où fait apparaître un bouton pour le rouvrir.
+- Garde API 31 pour `DeviceProductInfo`.
+
+## Git
+- Branche `dev`. Messages de commit en français, phrase courte au présent (« Ajoute… », « Corrige… ») ; certains commits récents en `fix:`.
+- Dépôt distant **privé** : `Mareg74/PatternCast` (depuis le 2026-12-23).
+- État au 2026-12-23 : le travail en attente depuis novembre (épaisseur en géométrie, onglet Texte, panneau repliable, retrait du recadrage 12 px, thème, icônes Material) est commité **en l'état, sans compilation ni test**. À faire : `./gradlew :core:test`, compiler, puis tester sur la Thor.
+
+## Méthode de travail (héritée de Cursor + plugin superpowers)
+Brainstorming avec questions → spec dans `docs/superpowers/specs/` → plan dans `docs/superpowers/plans/` → implémentation tâche par tâche en TDD. Quand Greg écrit « Pose-moi des questions », poser les questions avant de coder.
+Historique Cursor : `../_ARCHIVE_CURSOR/PatternCast/conversations/`.

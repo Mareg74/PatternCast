@@ -13,7 +13,7 @@ fun drawPattern(buffer: FrameBuffer, params: PatternParams, range: ColorRange, t
         is GrayParams -> drawGray(buffer, params, range)
         is CheckerParams -> drawChecker(buffer, params)
         is GeometryParams -> drawGeometry(buffer, params)
-        is LedParams -> drawLed(buffer, params)
+        is LedParams -> drawLed(buffer, params, timeSeconds)
         is OverscanParams -> drawOverscan(buffer, params)
         is SharpnessParams -> drawSharpness(buffer, params, range)
         is BoxParams -> drawBox(buffer, params, timeSeconds)

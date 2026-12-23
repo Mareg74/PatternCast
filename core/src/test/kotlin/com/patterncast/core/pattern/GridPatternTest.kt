@@ -90,4 +90,31 @@ class GridPatternTest {
         assertEquals(Rgb(0, 0, 0), buffer.get(199, 83))
         assertEquals(Rgb(0, 0, 0), buffer.get(199, 116))
     }
+
+    @Test
+    fun crossDrawsOneVerticalAndOneHorizontalLine() {
+        val buffer = FrameBuffer(8, 8)
+        drawGrid(
+            buffer,
+            GridParams(4, 1, Rgb(255, 255, 255), Rgb(0, 0, 0), Scroll.CROSS, 1.0, Corners.HIDDEN, Scroll.CROSS, Travel.DOWN_RIGHT),
+            1.0,
+        )
+        assertEquals(Rgb(255, 255, 255), buffer.get(1, 3))
+        assertEquals(Rgb(255, 255, 255), buffer.get(3, 1))
+        assertEquals(Rgb(0, 0, 0), buffer.get(5, 3))
+        assertEquals(Rgb(0, 0, 0), buffer.get(3, 5))
+    }
+
+    @Test
+    fun upRightDiagonalMovesTheHorizontalLineUp() {
+        val buffer = FrameBuffer(4, 4)
+        drawGrid(
+            buffer,
+            GridParams(4, 1, Rgb(255, 0, 0), Rgb(0, 0, 0), Scroll.DIAGONAL, 1.0, Corners.HIDDEN, Scroll.DIAGONAL, Travel.UP_RIGHT),
+            1.0,
+        )
+        assertEquals(Rgb(255, 0, 0), buffer.get(1, 0))
+        assertEquals(Rgb(0, 0, 0), buffer.get(0, 0))
+        assertEquals(Rgb(255, 0, 0), buffer.get(0, 3))
+    }
 }

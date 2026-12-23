@@ -8,13 +8,20 @@ import com.patterncast.core.pattern.CheckerParams
 import com.patterncast.core.pattern.LedParams
 import com.patterncast.core.pattern.PatternId
 import com.patterncast.core.pattern.PatternParams
+import com.patterncast.core.pattern.SolidChoice
+import com.patterncast.core.pattern.SolidParams
+import com.patterncast.core.pattern.TextParams
 import com.patterncast.core.pattern.defaultParams
+import com.patterncast.core.pattern.defaultText
 import com.patterncast.core.pattern.sanitizeLed
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
 data class VideoMode(val width: Int, val height: Int, val refreshHz: Float)
+
+@Serializable
+enum class ThemeChoice { SYSTEM, DARK, LIGHT }
 
 @Serializable
 data class Session(
@@ -25,6 +32,9 @@ data class Session(
     val requestedMode: VideoMode?,
     val previewEnabled: Boolean,
     val bottomScreenEnabled: Boolean,
+    val theme: ThemeChoice = ThemeChoice.SYSTEM,
+    val showText: Boolean = true,
+    val text: TextParams = defaultText(),
 )
 
 @Serializable
@@ -35,6 +45,8 @@ data class Preset(
     val led: LedParams,
     val range: ColorRange,
     val requestedMode: VideoMode?,
+    val showText: Boolean = true,
+    val text: TextParams = defaultText(),
 )
 
 sealed interface SavePresetResult {
@@ -70,6 +82,8 @@ class SessionStore {
                 led = session.led,
                 range = session.range,
                 requestedMode = session.requestedMode,
+                showText = session.showText,
+                text = session.text,
             )
         } catch (error: Exception) {
             return SavePresetResult.Failed
@@ -91,7 +105,9 @@ class SessionStore {
             led = preset.led,
             range = preset.range,
             requestedMode = preset.requestedMode,
-        )
+            showText = preset.showText,
+            text = preset.text,
+        ).withoutTextPattern()
         return true
     }
 
@@ -100,8 +116,16 @@ class SessionStore {
     }
 
     fun restore(session: Session, presets: List<Preset>) {
-        this.session = session
-        this.presets = presets
+        this.session = session.withoutTextPattern()
+        this.presets = presets.map { it.withoutTextPattern() }
+    }
+
+    fun setShowText(enabled: Boolean) {
+        session = session.copy(showText = enabled)
+    }
+
+    fun setText(text: TextParams) {
+        session = session.copy(text = text)
     }
 
     fun replaceParams(params: PatternParams) {
@@ -110,6 +134,7 @@ class SessionStore {
     }
 
     fun select(id: PatternId, width: Int, height: Int) {
+        if (id == PatternId.TEXT) return
         session = session.copy(
             active = id,
             params = defaultParams(id, width, height, session.range),
@@ -138,6 +163,10 @@ class SessionStore {
 
     fun setBottomScreen(enabled: Boolean) {
         session = session.copy(bottomScreenEnabled = enabled)
+    }
+
+    fun setTheme(theme: ThemeChoice) {
+        session = session.copy(theme = theme)
     }
 
     fun setRequestedMode(mode: VideoMode?) {
@@ -190,3 +219,25 @@ private data class MemoryFile(
     val session: Session,
     val presets: List<Preset>,
 )
+
+private fun Session.withoutTextPattern(): Session {
+    if (active != PatternId.TEXT && params !is TextParams) return this
+    val overlay = params as? TextParams ?: text
+    return copy(
+        active = PatternId.SOLID,
+        params = SolidParams(SolidChoice.BLACK, BLACK),
+        showText = true,
+        text = overlay,
+    )
+}
+
+private fun Preset.withoutTextPattern(): Preset {
+    if (active != PatternId.TEXT && params !is TextParams) return this
+    val overlay = params as? TextParams ?: text
+    return copy(
+        active = PatternId.SOLID,
+        params = SolidParams(SolidChoice.BLACK, BLACK),
+        showText = true,
+        text = overlay,
+    )
+}

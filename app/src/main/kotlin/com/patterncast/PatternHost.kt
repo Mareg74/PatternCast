@@ -17,51 +17,77 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.patterncast.core.color.ColorRange
-import com.patterncast.core.display.ADB_GRANT_COMMAND
 import com.patterncast.core.display.OutputTarget
 import com.patterncast.core.display.Routing
 import com.patterncast.core.display.applyModeResult
 import com.patterncast.core.display.routeDisplays
 import com.patterncast.core.display.writeDesktopMode
 import com.patterncast.core.frame.FrameBuffer
+import com.patterncast.core.pattern.GridParams
 import com.patterncast.core.pattern.LedParams
 import com.patterncast.core.pattern.PatternId
 import com.patterncast.core.pattern.PatternParams
+import com.patterncast.core.pattern.TextParams
+import com.patterncast.core.pattern.animated
+import com.patterncast.core.pattern.fixed
 import com.patterncast.core.player.PatternPlayer
 import com.patterncast.core.session.MemoryCodec
 import com.patterncast.core.session.SavePresetResult
 import com.patterncast.core.session.SessionStore
+import com.patterncast.core.session.ThemeChoice
 import com.patterncast.core.session.VideoMode
 import com.patterncast.display.AndroidDisplays
+import com.patterncast.core.text.PanelFonts
+import com.patterncast.output.AndroidPanelFont
 import com.patterncast.output.FrameBlit
 import com.patterncast.settings.SecureDesktopMode
 import com.patterncast.ui.ControlPanel
 import com.patterncast.ui.ObtainedReadout
 import com.patterncast.ui.PanelActions
 import com.patterncast.ui.PanelState
+import com.patterncast.ui.PatternTheme
+import com.patterncast.ui.formatMode
 import com.patterncast.ui.patternNameRes
 import java.io.File
 import java.lang.ref.WeakReference
@@ -73,6 +99,10 @@ private const val REPLUG = "Débranchez puis rebranchez le HDMI."
 object PatternRuntime : PanelActions {
     val store = SessionStore()
     val player = PatternPlayer()
+
+    init {
+        PanelFonts.current = AndroidPanelFont()
+    }
     private val codec = MemoryCodec()
     private val tickState = mutableIntStateOf(0)
 
@@ -81,7 +111,13 @@ object PatternRuntime : PanelActions {
     var revision: Long = 0
     var desktopMessage: String = ""
     private var saveMessage: String = ""
+    private var modeMessage: String = ""
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var modeCheck: Runnable? = null
     private var desktopOn: Boolean = false
+    private var showDesktopHelp: Boolean = false
+    private var canWriteDesktop: Boolean = false
+    private var desktopDenied: Boolean = false
     private var presetName: String = ""
     private var selectedExternalId: Int? = null
     private var windowFailed: Boolean = false
@@ -171,8 +207,15 @@ object PatternRuntime : PanelActions {
         notifyUi()
     }
 
-    fun toggleControls() {
-        controlsVisible = !controlsVisible
+    fun showControls() {
+        if (controlsVisible) return
+        controlsVisible = true
+        notifyUi()
+    }
+
+    fun hideControls() {
+        if (!controlsVisible) return
+        controlsVisible = false
         notifyUi()
     }
 
@@ -222,16 +265,29 @@ object PatternRuntime : PanelActions {
             desktopOn = desktopOn,
             desktopMessage = desktopMessage,
             saveMessage = saveMessage,
+            modeMessage = modeMessage,
             allocationFailed = (store.resizeFailed && sizeMismatch) || bitmapFailed,
             presetName = presetName,
             outputWidth = obtained.width,
             outputHeight = obtained.height,
+            showDesktopHelp = showDesktopHelp,
+            canWriteDesktop = canWriteDesktop,
+            desktopDenied = desktopDenied,
         )
     }
 
-    override fun selectPattern(id: PatternId) {
-        store.select(id, obtained.width, obtained.height)
-        if (id == PatternId.LED) store.replaceParams(store.session.led)
+    override fun openPattern(id: PatternId, animatedGrid: Boolean) {
+        val current = store.session.params
+        if (id == PatternId.GRID && current is GridParams) {
+            store.replaceParams(if (animatedGrid) current.animated() else current.fixed())
+        } else {
+            store.select(id, obtained.width, obtained.height)
+            if (id == PatternId.LED) store.replaceParams(store.session.led)
+            if (id == PatternId.GRID && animatedGrid) {
+                val created = store.session.params as GridParams
+                store.replaceParams(created.animated())
+            }
+        }
         touch()
     }
 
@@ -247,6 +303,16 @@ object PatternRuntime : PanelActions {
 
     override fun setLed(params: LedParams) {
         store.setLed(params)
+        touch()
+    }
+
+    override fun setShowText(enabled: Boolean) {
+        store.setShowText(enabled)
+        touch()
+    }
+
+    override fun setText(params: TextParams) {
+        store.setText(params)
         touch()
     }
 
@@ -267,9 +333,13 @@ object PatternRuntime : PanelActions {
         val before = snap()
         val settings = SecureDesktopMode(activity)
         val result = writeDesktopMode(settings, enabled)
+        canWriteDesktop = settings.canWrite()
         if (!result.written) {
-            desktopMessage = ADB_GRANT_COMMAND
+            showDesktopHelp = true
+            desktopDenied = false
+            desktopMessage = ""
         } else {
+            showDesktopHelp = false
             refresh(activity)
             desktopMessage = if (snap() == before) REPLUG else ""
         }
@@ -277,10 +347,49 @@ object PatternRuntime : PanelActions {
         notifyUi()
     }
 
+    override fun setTheme(theme: ThemeChoice) {
+        store.setTheme(theme)
+        notifyUi()
+    }
+
+    override fun recheckDesktop() {
+        val activity = context() ?: return
+        val settings = SecureDesktopMode(activity)
+        canWriteDesktop = settings.canWrite()
+        desktopOn = settings.get() == 1
+        if (showDesktopHelp && canWriteDesktop) {
+            showDesktopHelp = false
+            desktopDenied = false
+        } else if (showDesktopHelp) {
+            desktopDenied = true
+        }
+        notifyUi()
+    }
+
+    override fun closeDesktopHelp() {
+        showDesktopHelp = false
+        desktopDenied = false
+        notifyUi()
+    }
+
+    override fun dismissNotices() {
+        saveMessage = ""
+        desktopMessage = ""
+        modeMessage = ""
+        notifyUi()
+    }
+
+    override fun exitApp() {
+        controlsActivity?.finish()
+        hostRef?.get()?.finish()
+    }
+
     override fun requestMode(mode: VideoMode) {
         store.setRequestedMode(mode)
+        modeMessage = ""
         touch()
         context()?.let { refresh(it) }
+        scheduleModeCheck()
     }
 
     override fun setPresetName(name: String) {
@@ -297,14 +406,14 @@ object PatternRuntime : PanelActions {
         notifyUi()
     }
 
-    override fun recallPreset() {
-        if (!store.recall(presetName)) return
+    override fun recallPreset(name: String) {
+        if (!store.recall(name)) return
         touch()
         context()?.let { refresh(it) }
     }
 
-    override fun deletePreset() {
-        store.delete(presetName)
+    override fun deletePreset(name: String) {
+        store.delete(name)
         notifyUi()
     }
 
@@ -418,6 +527,10 @@ object PatternRuntime : PanelActions {
         val reported = AndroidDisplays.videoMode(display.mode)
         val requested = store.session.requestedMode
         val accepted = requested != null && matches(reported, requested)
+        if (accepted) {
+            modeCheck?.let { mainHandler.removeCallbacks(it) }
+            modeMessage = ""
+        }
         obtained = if (local || requested == null) {
             reported
         } else {
@@ -526,7 +639,8 @@ object PatternRuntime : PanelActions {
         val animated = player.animated(params)
         if (animated || frameBitmap == null || renderedRevision != revision) {
             val time = if (animated) (nowNanos - startNanos) / 1_000_000_000.0 else 0.0
-            player.render(buffer, params, store.session.range, time)
+            val text = if (store.session.showText) store.session.text else null
+            player.render(buffer, params, store.session.range, time, text)
             renderedRevision = revision
             try {
                 frameBitmap = FrameBlit.bitmapFrom(buffer, frameBitmap)
@@ -555,6 +669,19 @@ object PatternRuntime : PanelActions {
                 abs(mode.refreshRate - requested.refreshHz) <= 0.5f
         }
         return match?.modeId ?: 0
+    }
+
+    private fun scheduleModeCheck() {
+        modeCheck?.let { mainHandler.removeCallbacks(it) }
+        val check = Runnable {
+            val requested = store.session.requestedMode ?: return@Runnable
+            if (!matches(obtained, requested) && modeMessage.isEmpty()) {
+                modeMessage = "Mode refusé. La sortie est restée en ${formatMode(obtained, 0.0)}."
+                notifyUi()
+            }
+        }
+        modeCheck = check
+        mainHandler.postDelayed(check, 700)
     }
 
     private fun matches(reported: VideoMode, requested: VideoMode): Boolean =
@@ -594,6 +721,7 @@ class PatternPresentation(context: Context, display: Display) : Presentation(con
 
 class OutputSurfaceView(context: Context) : SurfaceView(context) {
     init {
+        holder.setFormat(android.graphics.PixelFormat.RGBA_8888)
         holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) = PatternRuntime.invalidateFrame()
             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) =
@@ -602,10 +730,10 @@ class OutputSurfaceView(context: Context) : SurfaceView(context) {
         })
     }
 
-    fun blit(bitmap: Bitmap): Boolean {
+    fun blit(bitmap: Bitmap, shiftLeft: Int = 0): Boolean {
         val canvas = holder.lockCanvas() ?: return false
         return try {
-            FrameBlit.draw(canvas, bitmap)
+            FrameBlit.draw(canvas, bitmap, shiftLeft)
             true
         } finally {
             holder.unlockCanvasAndPost(canvas)
@@ -635,16 +763,15 @@ class PreviewSurface(context: Context) : SurfaceView(context) {
             fixedWidth = targetWidth
             fixedHeight = targetHeight
         }
-        val preview = FrameBlit.previewBitmap(source, targetWidth, targetHeight)
-        val canvas = holder.lockCanvas() ?: run {
-            preview.recycle()
-            return false
-        }
+        val canvas = try {
+            holder.lockHardwareCanvas()
+        } catch (_: Throwable) {
+            holder.lockCanvas()
+        } ?: return false
         try {
-            FrameBlit.draw(canvas, preview)
+            FrameBlit.drawScaled(canvas, source)
         } finally {
             holder.unlockCanvasAndPost(canvas)
-            preview.recycle()
         }
         return true
     }
@@ -665,7 +792,15 @@ fun PatternHost() {
         onDispose { activity.lifecycle.removeObserver(observer) }
     }
     SideEffect { PatternRuntime.bindHost(activity) }
-    HostScreen()
+    LivePatternTheme {
+        HostScreen()
+    }
+}
+
+@Composable
+private fun LivePatternTheme(content: @Composable () -> Unit) {
+    PatternRuntime.watchTick()
+    PatternTheme(PatternRuntime.panelState().session.theme, content)
 }
 
 @Composable
@@ -685,16 +820,9 @@ private fun HostScreen() {
             }
             panel.waiting -> PanelBox()
             external && controlsOnBottom -> PrimaryInfo(session.previewEnabled, session.active, panel.obtained)
-            external -> {
-                Row(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
-                        PrimaryInfo(session.previewEnabled, session.active, panel.obtained)
-                    }
-                    Box(Modifier.weight(1f).fillMaxHeight()) { PanelBox() }
-                }
-            }
-            controlsOnBottom -> LocalOutput(interactive = false)
-            else -> LocalOutput(interactive = true)
+            external -> SingleScreen { PrimaryInfo(session.previewEnabled, session.active, panel.obtained) }
+            controlsOnBottom -> OutputSurface()
+            else -> SingleScreen { OutputSurface() }
         }
     }
 }
@@ -728,38 +856,91 @@ private fun PrimaryInfo(preview: Boolean, patternId: PatternId, obtained: VideoM
 }
 
 @Composable
-private fun LocalOutput(interactive: Boolean) {
-    val visible = PatternRuntime.controlsVisible
+private fun OutputSurface() {
+    AndroidView(
+        factory = { context -> OutputSurfaceView(context).also { PatternRuntime.bindLocal(it) } },
+        modifier = Modifier.fillMaxSize(),
+        onRelease = { PatternRuntime.unbindLocal(it) },
+    )
+}
+
+@Composable
+private fun SingleScreen(picture: @Composable () -> Unit) {
+    val menuOpen = PatternRuntime.controlsVisible
+    var buttonVisible by remember { mutableStateOf(false) }
+    var buttonTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(buttonTick, menuOpen) {
+        if (menuOpen || !buttonVisible) return@LaunchedEffect
+        delay(3_000)
+        buttonVisible = false
+    }
     Box(Modifier.fillMaxSize()) {
-        AndroidView(
-            factory = { context -> OutputSurfaceView(context).also { PatternRuntime.bindLocal(it) } },
-            modifier = Modifier.fillMaxSize(),
-            onRelease = { PatternRuntime.unbindLocal(it) },
-        )
-        if (!interactive) return@Box
-        if (visible) {
-            Row(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).fillMaxHeight().clickable { PatternRuntime.toggleControls() })
-                Box(Modifier.weight(1f).fillMaxHeight()) { PanelBox() }
-            }
+        picture()
+        AnimatedVisibility(
+            visible = menuOpen,
+            modifier = Modifier.align(Alignment.CenterStart).zIndex(1f).fillMaxHeight().fillMaxWidth(0.5f),
+            enter = slideInHorizontally(tween(250)) { -it },
+            exit = slideOutHorizontally(tween(250)) { -it },
+        ) {
+            PanelBox()
+        }
+        if (menuOpen) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .zIndex(2f)
+                    .fillMaxHeight()
+                    .fillMaxWidth(0.5f)
+                    .quietClick { PatternRuntime.hideControls() },
+            )
         } else {
-            Box(Modifier.fillMaxSize().clickable { PatternRuntime.toggleControls() })
+            Box(
+                Modifier.fillMaxSize().zIndex(2f).quietClick {
+                    buttonVisible = true
+                    buttonTick++
+                },
+            )
+        }
+        if (!menuOpen && buttonVisible) {
+            IconButton(
+                onClick = {
+                    buttonVisible = false
+                    PatternRuntime.showControls()
+                },
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .zIndex(3f)
+                    .padding(16.dp)
+                    .background(Color.Black.copy(alpha = 0.72f), CircleShape),
+            ) {
+                Icon(
+                    Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.menu_settings),
+                    tint = Color.White,
+                )
+            }
         }
     }
 }
+
+@Composable
+private fun Modifier.quietClick(onClick: () -> Unit): Modifier = clickable(
+    interactionSource = remember { MutableInteractionSource() },
+    indication = null,
+    onClick = onClick,
+)
 
 class ControlsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         PatternRuntime.attachControls(this)
         setContent {
-            MaterialTheme {
-                PatternRuntime.watchTick() // lire le tick pour s'abonner aux mises à jour UI
+            LivePatternTheme {
                 ControlPanel(
                     state = PatternRuntime.panelState(),
                     actions = PatternRuntime,
                     actualHz = { PatternRuntime.player.actualHz },
-                    modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
