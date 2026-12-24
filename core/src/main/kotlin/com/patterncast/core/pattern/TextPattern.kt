@@ -34,7 +34,7 @@ fun drawText(
         val top = originY + lineIndex * lineH
         line.forEachIndexed { index, char ->
             val glyphX = originX + index * advance
-            val fill = if (char == ' ') params.plateSpaces else params.plate
+            val fill = if (Character.isSpaceChar(char)) params.plateSpaces else params.plate
             if (fill) {
                 for (y in top until top + lineH) {
                     for (x in glyphX until glyphX + advance) buffer.set(x, y, plate)

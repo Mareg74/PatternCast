@@ -160,7 +160,7 @@ Le texte se dessine par-dessus n’importe quelle mire. Un interrupteur l’affi
 | Ancre | Centre | Grille 3×3 |
 | Marge | 32 px | 0 à 512 px |
 
-La police est une matrice de 8×8 points incluse dans l’app, sans lissage. Chaque point est un carré de `max(1, taille / 8)` pixels, division entière : la taille change donc par paliers de 8 px. La police contient les majuscules de A à Z sans accent, les chiffres, le « x » minuscule et l’espace. Tout autre caractère s’affiche comme un carré plein.
+La police est une matrice de 8×8 points incluse dans l’app, sans lissage. Chaque point est un carré de `max(1, taille / 8)` pixels, division entière : la taille change donc par paliers de 8 px. La police contient tous les caractères du clavier (majuscules, minuscules, chiffres, ponctuation), les lettres accentuées du français et des signes courants : « » ° € … – — × · ©. Les accents occupent les deux rangées du haut ; une majuscule accentuée est donc redessinée sur cinq rangées. L’apostrophe et les guillemets courbes s’affichent droits, et l’espace insécable compte comme un espace. Tout autre caractère s’affiche comme un carré plein.
 
 La plaque est le rectangle de fond de chaque caractère. « Fond sur les espaces » règle à part le fond des espaces, même quand la plaque est désactivée. Le texte qui dépasse du tampon est coupé.
 
