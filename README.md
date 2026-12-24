@@ -21,7 +21,7 @@ L'interface est en français. L'app n'utilise pas le réseau ; les réglages res
 Télécharger l'APK depuis les [releases](https://github.com/Mareg74/PatternCast/releases), puis l'ouvrir sur l'appareil, ou l'installer depuis un ordinateur :
 
 ```bash
-adb install -r PatternCast-1.0.1.apk
+adb install -r PatternCast-1.0.2.apk
 ```
 
 L'interrupteur « Bureau étendu » modifie un réglage protégé d'Android. Il demande une autorisation, à donner une seule fois :

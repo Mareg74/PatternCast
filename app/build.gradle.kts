@@ -19,8 +19,8 @@ android {
         applicationId = "com.patterncast.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
     }
     // Clé de publication, hors du dépôt (voir scripts/creer-cle.sh). Sans elle, la version debug
     // garde la clé debug et l'APK de publication sort non signé.

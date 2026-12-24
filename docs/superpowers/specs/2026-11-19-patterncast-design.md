@@ -1,6 +1,6 @@
 # PatternCast — design
 
-À jour de la version 1.0.1 (24 décembre 2026).
+À jour de la version 1.0.2 (24 décembre 2026).
 
 Application Android qui envoie des mires vidéo sur la sortie HDMI d’un AYN Thor, et sur d’autres appareils Android. L’interface est en français. Le tactile suffit.
 
