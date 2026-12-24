@@ -58,3 +58,7 @@ Pour signer l'APK de publication, créer d'abord une clé avec `./scripts/creer-
 - `docs` : [spécification](docs/superpowers/specs/2026-11-19-patterncast-design.md) et plan d'implémentation.
 
 Le travail se fait sur `dev`, et `main` porte les versions publiées. GitHub lance les tests et la compilation à chaque envoi sur `dev`.
+
+## Droits
+
+© 2026 Mareg74. Tous droits réservés. L'application peut être installée et utilisée librement. Le code est visible à titre d'information : sa réutilisation, sa modification et sa redistribution demandent un accord écrit.
