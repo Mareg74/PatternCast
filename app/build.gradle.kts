@@ -1,9 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
+
+val signatureFile = File(
+    System.getenv("PATTERNCAST_SIGNATURE") ?: "${System.getProperty("user.home")}/.patterncast",
+    "signature.properties",
+)
+
 android {
     namespace = "com.patterncast.app"
     compileSdk = 34
@@ -11,15 +19,24 @@ android {
         applicationId = "com.patterncast.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
+    }
+    // Clé de publication, hors du dépôt (voir scripts/creer-cle.sh). Sans elle, la version debug
+    // garde la clé debug et l'APK de publication sort non signé.
+    val publication = signatureFile.takeIf { it.isFile }?.let { source ->
+        val values = Properties().apply { source.reader().use { load(it) } }
+        signingConfigs.create("publication") {
+            storeFile = file(values.getProperty("storeFile"))
+            storePassword = values.getProperty("password")
+            keyAlias = values.getProperty("keyAlias")
+            keyPassword = values.getProperty("password")
+        }
     }
     buildTypes {
-        release {
-            // Signé avec la clé debug du Mac : l'APK s'installe par-dessus la version de
-            // développement sans perdre les réglages. À remplacer avant toute diffusion publique.
-            signingConfig = signingConfigs.getByName("debug")
-        }
+        // Même clé pour les deux : l'une s'installe par-dessus l'autre sans perdre les réglages.
+        debug { publication?.let { signingConfig = it } }
+        release { signingConfig = publication }
     }
     buildFeatures { compose = true }
     compileOptions {

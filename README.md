@@ -21,7 +21,7 @@ L'interface est en français. L'app n'utilise pas le réseau ; les réglages res
 Télécharger l'APK depuis les [releases](https://github.com/Mareg74/PatternCast/releases), puis l'ouvrir sur l'appareil, ou l'installer depuis un ordinateur :
 
 ```bash
-adb install -r PatternCast-1.0.apk
+adb install -r PatternCast-1.0.1.apk
 ```
 
 L'interrupteur « Bureau étendu » modifie un réglage protégé d'Android. Il demande une autorisation, à donner une seule fois :
@@ -50,6 +50,8 @@ Il faut le SDK Android 34 et **Java 17**. Le contrôle lint de la version de pub
 ./gradlew :app:assembleRelease  # APK de publication
 ./scripts/essai-thor.sh         # installe l'app sur la Thor et capture ses deux écrans
 ```
+
+Pour signer l'APK de publication, créer d'abord une clé avec `./scripts/creer-cle.sh`. Elle est rangée dans `~/.patterncast`, hors du dépôt. Sans clé, l'APK de publication n'est pas signé.
 
 - `core` : module Kotlin sans Android, avec les mires, le tampon d'image, le choix des écrans et la session.
 - `app` : application Android en Jetpack Compose.

@@ -11,3 +11,8 @@ local.properties
 
 # Sorties temporaires de scripts
 /.ui-*.txt
+
+# Clés de signature
+*.jks
+*.keystore
+signature.properties
